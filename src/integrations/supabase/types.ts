@@ -19,16 +19,17 @@ export type Database = {
           acao: string
           actor_id: string | null
           created_at: string
-          detalhes: Json
+          detalhes: NonNullable<Json>
           entidade: string
           entidade_id: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           acao: string
           actor_id?: string | null
           created_at?: string
-          detalhes?: Json
+          detalhes?: NonNullable<Json>
           entidade: string
           entidade_id?: string | null
           id?: string
@@ -37,7 +38,7 @@ export type Database = {
           acao?: string
           actor_id?: string | null
           created_at?: string
-          detalhes?: Json
+          detalhes?: NonNullable<Json>
           entidade?: string
           entidade_id?: string | null
           id?: string
@@ -60,6 +61,7 @@ export type Database = {
           id: string
           responsavel_id: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           crianca_id: string
@@ -101,6 +103,7 @@ export type Database = {
           status: string
           validade: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data_emissao?: string
@@ -146,6 +149,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           fim?: string | null
           id?: string
@@ -183,6 +187,7 @@ export type Database = {
           id: string
           nome: string
         }
+        ComputedFields: never
         Insert: {
           cadastrado_por: string
           co_entidade: string
@@ -219,6 +224,7 @@ export type Database = {
           local: string
           pareamento_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           criado_por: string
@@ -269,6 +275,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           co_entidade: string
@@ -309,6 +316,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           cadastrado_por: string
@@ -368,6 +376,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           chance_continuidade: number
           created_at?: string
@@ -414,20 +423,25 @@ export type Database = {
           criado_por: string
           decidido_por: string | null
           id: string
+          idoso_id: string | null
           motivo_decisao: string | null
+          origem: string
           periodo: string
           status: string
           tema: string
           turma: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           co_entidade: string
           created_at?: string
           criado_por: string
           decidido_por?: string | null
           id?: string
+          idoso_id?: string | null
           motivo_decisao?: string | null
+          origem?: string
           periodo: string
           status?: string
           tema: string
@@ -440,7 +454,9 @@ export type Database = {
           criado_por?: string
           decidido_por?: string | null
           id?: string
+          idoso_id?: string | null
           motivo_decisao?: string | null
+          origem?: string
           periodo?: string
           status?: string
           tema?: string
@@ -462,6 +478,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "pedidos_escola_idoso_id_fkey"
+            columns: ["idoso_id"]
+            isOneToOne: false
+            referencedRelation: "idosos"
+            referencedColumns: ["id"]
+          },
         ]
       }
       presencas: {
@@ -473,6 +496,7 @@ export type Database = {
           presente: boolean
           registrado_por: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           encontro_id: string
@@ -514,6 +538,7 @@ export type Database = {
           telefone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
@@ -537,6 +562,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -561,6 +587,7 @@ export type Database = {
           revogado_em: string | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string

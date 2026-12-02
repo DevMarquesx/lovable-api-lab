@@ -1,11 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
+import { buscarPorRaio } from "@/lib/geografia";
 import {
   NORTE_UFS,
   getEscolas,
   jsonWithCors,
   optionsCors,
+  type EscolaPublica,
   type NorteUf,
 } from "@/lib/observatorio-data";
+
+const geoSchema = z.object({
+  lat: z.coerce.number().min(-90).max(90),
+  lon: z.coerce.number().min(-180).max(180),
+  raio_km: z.coerce.number().positive().max(200).default(15),
+});
 
 function normalize(s: string): string {
   return s
@@ -26,6 +35,33 @@ export const Route = createFileRoute("/api/public/escolas")({
         const q = url.searchParams.get("q")?.trim();
         const limitParam = url.searchParams.get("limit");
         const offsetParam = url.searchParams.get("offset");
+        const latParam = url.searchParams.get("lat");
+        const lonParam = url.searchParams.get("lon");
+        const raioParam = url.searchParams.get("raio_km");
+        const geoRequested = latParam !== null || lonParam !== null || raioParam !== null;
+
+        if (geoRequested && (!latParam || !lonParam)) {
+          return jsonWithCors(
+            {
+              codigo: "COORDENADAS_INCOMPLETAS",
+              motivo: "Para busca por distância, informe lat e lon; raio_km é opcional e vale 15 por padrão.",
+            },
+            422,
+          );
+        }
+
+        const geoResult = geoRequested
+          ? geoSchema.safeParse({ lat: latParam, lon: lonParam, ...(raioParam !== null ? { raio_km: raioParam } : {}) })
+          : null;
+        if (geoResult && !geoResult.success) {
+          return jsonWithCors(
+            {
+              codigo: "GEOLOCALIZACAO_INVALIDA",
+              motivo: "Use latitude entre -90 e 90, longitude entre -180 e 180 e raio_km entre 0 e 200.",
+            },
+            422,
+          );
+        }
 
         if (codigoMunicipio && !/^[0-9]{7}$/.test(codigoMunicipio)) {
           return jsonWithCors(
@@ -47,7 +83,10 @@ export const Route = createFileRoute("/api/public/escolas")({
           );
         }
 
-        let lista = getEscolas();
+        let lista: Array<EscolaPublica & { distancia_km?: number }> = getEscolas();
+        if (geoResult?.success) {
+          lista = buscarPorRaio(lista, geoResult.data.lat, geoResult.data.lon, geoResult.data.raio_km);
+        }
         if (codigoMunicipio) {
           lista = lista.filter((e) => e.codigo_municipio === codigoMunicipio);
         }

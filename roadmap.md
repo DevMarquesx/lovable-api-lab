@@ -1,9 +1,8 @@
 # Roadmap
 
-- [ ] Criar banco relacional, papéis e políticas de acesso do portal Rede Saber 60+.
-- [ ] Implementar autenticação e endpoints externos protegidos, com CORS e validação.
-- [ ] Adicionar e executar testes das regras de negócio e permissões.
-- [ ] Verificar build e fluxo real autenticado de ponta a ponta.
-- [ ] Gerar guia de integração para o projeto web separado.
-- [ ] Disponibilizar nos Arquivos um ZIP com o código-fonte do frontend.
-- [ ] Commitar as alterações para preservar um ponto de restauração.
+- [ ] Adicionar listagens protegidas de pedidos, pareamentos e encontros, sem quebrar as rotas atuais.
+- [ ] Adicionar `GET /idosos/meu-perfil` e `POST /pedidos-idoso`, com validações e permissões.
+- [ ] Adicionar busca de escolas por latitude, longitude e raio.
+- [ ] Testar regras novas e o fluxo autenticado real, incluindo recarregamento dos dados pelo servidor.
+- [ ] Atualizar o guia de integração do projeto web separado.
+- [ ] Verificar o build e commitar as alterações como ponto de restauração.

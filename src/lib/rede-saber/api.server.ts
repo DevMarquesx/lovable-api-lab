@@ -11,6 +11,7 @@ import {
   encontroSchema,
   loginSchema,
   pareamentoSchema,
+  pedidoIdosoSchema,
   pedidoSchema,
   perfilIdosoSchema,
   presencaSchema,
@@ -408,6 +409,17 @@ async function authorizeCrianca(session: Session, criancaId: string, request: Re
   return portalJson(data, 201);
 }
 
+async function getMeuPerfilIdoso(session: Session): Promise<Response> {
+  const { data, error } = await session.client
+    .from("idosos")
+    .select("id, user_id, nome, data_nascimento, municipio_codigo, saberes, horarios, distancia_max_km, ativo, created_at, updated_at")
+    .eq("user_id", session.userId)
+    .maybeSingle();
+  if (error) databaseError(error);
+  if (!data) throw new ApiError(404, "PERFIL_NAO_ENCONTRADO", "Nenhum cadastro de idoso está vinculado a este usuário.");
+  return portalJson(data);
+}
+
 async function createPedido(session: Session, request: Request): Promise<Response> {
   requireRole(session, "escola");
   const input = await readValidatedJson(request, pedidoSchema);
@@ -425,6 +437,46 @@ async function createPedido(session: Session, request: Request): Promise<Respons
     .single();
   if (error) databaseError(error);
   await audit(session, "criar", "pedido_escola", data.id, { co_entidade: input.co_entidade });
+  return portalJson(data, 201);
+}
+
+async function createPedidoIdoso(session: Session, request: Request): Promise<Response> {
+  requireRole(session, "idoso", "profissional_cras");
+  const input = await readValidatedJson(request, pedidoIdosoSchema);
+  assertEscola(input.co_entidade);
+
+  let idosoId = input.idoso_id;
+  if (idosoId) {
+    const idoso = await findIdoso(session, idosoId);
+    if (idoso.user_id !== session.userId && !session.roles.includes("admin") && !session.roles.includes("profissional_cras")) {
+      throw new ApiError(403, "PROIBIDO", "Você só pode criar pedidos para o seu próprio perfil de idoso.");
+    }
+  } else {
+    const { data: idoso, error } = await session.client
+      .from("idosos")
+      .select("id")
+      .eq("user_id", session.userId)
+      .maybeSingle();
+    if (error) databaseError(error);
+    if (!idoso) throw new ApiError(422, "PERFIL_IDOSO_OBRIGATORIO", "Conclua o cadastro do idoso antes de criar um pedido.");
+    idosoId = idoso.id;
+  }
+
+  const { data, error } = await session.client
+    .from("pedidos_escola")
+    .insert({
+      idoso_id: idosoId,
+      origem: "idoso",
+      co_entidade: input.co_entidade,
+      tema: input.tema,
+      turma: null,
+      periodo: input.periodo,
+      criado_por: session.userId,
+    })
+    .select("*")
+    .single();
+  if (error) databaseError(error);
+  await audit(session, "criar", "pedido_idoso", data.id, { co_entidade: input.co_entidade, idoso_id: idosoId });
   return portalJson(data, 201);
 }
 
@@ -467,7 +519,7 @@ async function suggestMatches(session: Session, request: Request): Promise<Respo
   const school = getEscolas().find((escola) => escola.co_entidade === pedido.co_entidade);
 
   const candidates = (idosos ?? [])
-    .filter((idoso) => validCertificates.has(idoso.id) && activeConsents.has(idoso.id))
+    .filter((idoso) => idoso.id !== pedido.idoso_id && validCertificates.has(idoso.id) && activeConsents.has(idoso.id))
     .map((idoso) => ({
       idoso_id: idoso.id,
       chance_continuidade: calculateMatchScore({
@@ -618,6 +670,7 @@ export async function handleRedeSaberRequest(request: Request, splat: string): P
     if (method === "GET" && splat === "auth/eu") return portalJson({ user_id: session.userId, papeis: session.roles, perfil: session.profile });
     if (method === "POST" && splat === "cadastros/idosos") return await createIdoso(session, request);
     if (method === "GET" && splat === "idosos") return await listRows(session, "idosos", request);
+    if (method === "GET" && splat === "idosos/meu-perfil") return await getMeuPerfilIdoso(session);
     if (parts.length === 3 && parts[0] === "idosos" && parts[2] === "perfil") {
       const idosoId = requiredUuid(parts[1] ?? "", "idoso_id");
       if (method === "GET") return portalJson(await findIdoso(session, idosoId));
@@ -648,7 +701,8 @@ export async function handleRedeSaberRequest(request: Request, splat: string): P
     if (method === "POST" && splat === "criancas") return await createCrianca(session, request);
     if (method === "POST" && parts.length === 3 && parts[0] === "criancas" && parts[2] === "autorizacoes") return await authorizeCrianca(session, parts[1] ?? "", request);
     if (method === "POST" && splat === "pedidos-escola") return await createPedido(session, request);
-    if (method === "GET" && splat === "pedidos-escola") return await listRows(session, "pedidos_escola", request);
+    if (method === "POST" && splat === "pedidos-idoso") return await createPedidoIdoso(session, request);
+    if (method === "GET" && (splat === "pedidos" || splat === "pedidos-escola")) return await listRows(session, "pedidos_escola", request);
     if (method === "POST" && parts.length === 3 && parts[0] === "pedidos-escola" && parts[2] === "aprovacao") return await decidePedido(session, parts[1] ?? "", request);
     if (method === "POST" && splat === "pareamentos") return await suggestMatches(session, request);
     if (method === "GET" && splat === "pareamentos") return await listRows(session, "pareamentos", request);

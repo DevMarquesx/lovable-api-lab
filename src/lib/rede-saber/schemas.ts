@@ -62,6 +62,13 @@ export const pedidoSchema = z.object({
   periodo: z.enum(["manha", "tarde", "noite"]),
 });
 
+export const pedidoIdosoSchema = z.object({
+  idoso_id: z.string().uuid().optional(),
+  co_entidade: z.string().trim().regex(/^\d{1,8}$/),
+  tema: z.string().trim().min(2).max(160),
+  periodo: z.enum(["manha", "tarde", "noite"]),
+});
+
 export const decisaoSchema = z.object({
   decisao: z.enum(["aprovado", "recusado"]),
   motivo: z.string().trim().max(500).optional(),
